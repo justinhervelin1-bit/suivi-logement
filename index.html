@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Suivi logement</title>
+<meta name="description" content="Suivi de recherche de logement en location : avis, contacts, visites, commentaires.">
+<meta name="theme-color" content="#0e6b6b">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout : barre d'outils collante, bandeau de compteurs, puis une colonne de fiches (infos à gauche, suivi à droite ; empilées sur téléphone). */
+:root{
+  --bg:#f2f4f8; --surface:#ffffff; --surface-2:#f7f9fc; --ink:#17202e; --muted:#5a6679; --line:#d9dfe9;
+  --accent:#0e6b6b; --accent-ink:#ffffff; --accent-soft:#dff1f0;
+  --good:#1c7443; --good-bg:#d8efe1; --warn:#8a5a00; --warn-bg:#fdeac1; --info:#1b5aa8; --info-bg:#dbe8fa; --bad:#ad3a26; --bad-bg:#f8dcd6; --neutral-bg:#e6e9ef;
+  --shadow:0 1px 2px rgba(23,32,46,.06),0 4px 14px rgba(23,32,46,.05);
+  --display:"Space Grotesk","Inter",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151d; --surface:#19212c; --surface-2:#1f2935; --ink:#e8edf4; --muted:#9aa7b9; --line:#2f3b4b;
+  --accent:#4fc4bf; --accent-ink:#06211f; --accent-soft:#16393a;
+  --good:#7fd6a2; --good-bg:#173a27; --warn:#f0c26a; --warn-bg:#40300d; --info:#8fbcf5; --info-bg:#182f4f; --bad:#f09a88; --bad-bg:#47201a; --neutral-bg:#2a3441;
+  --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10151d; --surface:#19212c; --surface-2:#1f2935; --ink:#e8edf4; --muted:#9aa7b9; --line:#2f3b4b;
+  --accent:#4fc4bf; --accent-ink:#06211f; --accent-soft:#16393a;
+  --good:#7fd6a2; --good-bg:#173a27; --warn:#f0c26a; --warn-bg:#40300d; --info:#8fbcf5; --info-bg:#182f4f; --bad:#f09a88; --bad-bg:#47201a; --neutral-bg:#2a3441;
+  --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:light}
+body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:1080px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:1.6rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.9rem}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select,input,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;max-width:100%}
+textarea{width:100%;min-height:58px;resize:vertical}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{color:var(--muted);font-size:.8rem}
+.stat.on{border-color:var(--accent);background:var(--accent-soft)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+.filters input[type=search]{flex:1 1 180px;min-width:0}
+.tog{display:inline-flex;gap:6px;align-items:center;font-size:.88rem;color:var(--muted);white-space:nowrap}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:.9rem}
+.list{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0}
+.card>div{padding:14px 16px;min-width:0}
+.card .suivi{border-left:1px solid var(--line);background:var(--surface-2);border-radius:0 12px 12px 0;display:flex;flex-direction:column;gap:8px}
+.head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.head h2{font-family:var(--display);font-size:1.12rem;margin:0}
+.price{font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums}
+.meta{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+.score{margin-left:auto;font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font-size:.78rem;border-radius:999px;padding:2px 9px;background:var(--neutral-bg);color:var(--ink)}
+.chip.good{background:var(--good-bg);color:var(--good)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.info{background:var(--info-bg);color:var(--info)} .chip.bad{background:var(--bad-bg);color:var(--bad)}
+.detail{color:var(--muted);font-size:.86rem;margin:6px 0 8px}
+.card a{color:var(--accent);font-weight:600;text-decoration:none} .card a:hover{text-decoration:underline}
+.src{color:var(--muted);font-size:.8rem;margin-left:8px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);min-width:0}
+label.f>*{text-transform:none;letter-spacing:0;font-size:.92rem;min-width:0;width:100%}
+label.chk{display:flex;gap:7px;align-items:center;font-size:.88rem}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+details.help{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--muted);font-size:.88rem}
+details.help summary{cursor:pointer;color:var(--ink);font-weight:500}
+.modal{position:fixed;inset:0;background:rgba(10,15,22,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.box{background:var(--surface);color:var(--ink);border-radius:14px;padding:20px;max-width:560px;width:100%;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.box h3{font-family:var(--display);margin:0;font-size:1.15rem}
+.box ul{margin:0;padding-left:18px;font-size:.9rem;color:var(--muted)}
+.box .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.9rem;z-index:60;max-width:90vw}
+@media (max-width:720px){ .card{grid-template-columns:1fr} .card .suivi{border-left:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px} .formgrid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Suivi logement</h1>
+      <p class="sub">Location secteurs Rombas et Thionville · baignoire, 65 m² minimum, extérieur pour le chat, maisonnette idéale, 1 050 € maximum</p>
+      <p class="sub" id="sync-status">Données enregistrées sur cet appareil</p>
+    </div>
+    <div class="actions">
+      <button id="btn-import" class="primary">Importer un Excel</button>
+      <button id="btn-add">Ajouter une annonce</button>
+      <button id="btn-dedupe">Supprimer les doublons</button>
+      <button id="btn-export">Exporter en Excel</button>
+      <button id="btn-sync">Synchronisation</button>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+    </div>
+  </div>
+  <div id="note" class="note" hidden></div>
+  <div class="stats" id="stats"></div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Chercher une ville, un mot de l'annonce, un commentaire">
+    <select id="f-avis" aria-label="Filtrer par avis"><option value="">Tous les avis</option></select>
+    <select id="f-suivi" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select>
+    <select id="sort" aria-label="Trier">
+      <option value="avis">Tri : mon avis puis score</option><option value="score">Tri : score</option><option value="loyer">Tri : loyer croissant</option><option value="surface">Tri : surface décroissante</option><option value="date">Tri : plus récentes</option>
+    </select>
+    <label class="tog"><input type="checkbox" id="f-maison"> Maisons</label>
+    <label class="tog"><input type="checkbox" id="f-70"> 70 m² et plus</label>
+    <label class="tog"><input type="checkbox" id="f-ext"> Avec extérieur</label>
+  </div>
+  <div class="list" id="list"><div class="empty" id="loading">Chargement des annonces…</div></div>
+  <details class="help">
+    <summary>Comment ça marche</summary>
+    <p><b>Score sur 10</b> : baignoire confirmée 3 (à confirmer 1,5) · maison 2 · 70 m² et plus 2 (65 à 70 m² : 1) · extérieur 2 · cuisine équipée 1 · grande salle de bains cochée 1 · meublé −1. Le loyer ne compte pas.</p>
+    <p><b>NOK</b> : choisir « NOK » dans Mon avis demande une confirmation puis supprime l'annonce pour de bon. Elle est mémorisée : un prochain import Excel ne la fera pas revenir.</p>
+    <p><b>Import Excel</b> : accepte ton classeur « Recherche logement » (onglet Annonces) ou l'export du tableau de veille. Les annonces déjà présentes sont mises à jour sans toucher à ton avis, ton suivi ni tes commentaires ; les nouvelles sont ajoutées ; les doublons et les annonces déjà supprimées sont ignorés.</p>
+    <p><b>Données</b> : tout est enregistré dans ce navigateur. Le bouton « Synchronisation » relie l'appli à ta feuille Google pour retrouver les mêmes données sur le téléphone et l'ordinateur. « Exporter en Excel » fait une sauvegarde complète, que « Importer un Excel » sait relire.</p>
+    <p><b>À relancer</b> : apparaît quand un mail est envoyé depuis 3 jours ou plus sans réponse notée.</p>
+  </details>
+</div>
+<div id="modal-root"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
