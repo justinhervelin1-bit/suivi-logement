@@ -26,18 +26,19 @@ Site statique, sans serveur : il s'héberge tel quel sur GitHub Pages.
 - Un dépôt GitHub Pages gratuit est public : ce fichier de départ est donc lisible par tous. Il ne contient que des annonces publiques et tes avis, aucun commentaire ni contact. Ne dépose pas d'export Excel dans le dépôt.
 - Pense à « Exporter en Excel » de temps en temps : c'est ta sauvegarde, et « Importer un Excel » sait la relire.
 
-## Synchronisation téléphone / ordinateur (optionnelle)
+## Synchronisation avec la feuille Google
 
-Sans réglage, chaque appareil a ses propres données. Pour les partager :
+Sans ce réglage, chaque appareil garde ses propres données. Pour les stocker dans une feuille commune :
 
 1. Crée une feuille Google vide, puis Extensions > Apps Script.
-2. Remplace le contenu par celui de `apps-script/Code.gs` et change la valeur de `CLE` par une phrase longue de ton choix.
-3. Déployer > Nouveau déploiement > Application web. Exécuter en tant que : Moi. Qui a accès : Tout le monde. Copie l'adresse qui finit par `/exec`.
-4. Dans l'appli, bouton « Synchronisation » : colle l'adresse et la clé. À faire une fois sur chaque appareil.
+2. Remplace le contenu par celui de `apps-script/Code.gs`.
+3. Paramètres du projet (roue dentée) > Propriétés du script > Ajouter une propriété : nom `MOT_DE_PASSE`, valeur le mot de passe de ton choix.
+4. Déployer > Nouveau déploiement > Application web. Exécuter en tant que : Moi. Qui a accès : Tout le monde. Copie l'adresse qui finit par `/exec`.
+5. Dans l'appli, bouton « Synchronisation » : colle l'adresse et le mot de passe. À faire une fois sur chaque appareil.
 
 Ensuite la synchronisation est automatique : à l'ouverture, au retour sur l'appli et quelques secondes après chaque modification. La fusion se fait annonce par annonce : la dernière modification gagne, et une suppression vaut pour tous les appareils.
 
-La clé protège la feuille : sans elle, l'adresse ne renvoie rien. Garde-la pour toi et ne l'écris pas dans le dépôt GitHub (laisse `CHANGE-MOI` dans le `Code.gs` du dépôt).
+Le mot de passe protège la feuille : sans lui, l'adresse ne renvoie rien. Il est rangé dans les propriétés du script côté Google et n'apparaît nulle part dans le dépôt GitHub. Pour le changer : modifie la propriété `MOT_DE_PASSE`, puis ressaisis-le dans l'appli sur chaque appareil (aucun redéploiement nécessaire).
 
 ## Mettre à jour les annonces avec la veille quotidienne
 

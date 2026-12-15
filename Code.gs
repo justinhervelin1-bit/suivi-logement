@@ -1,29 +1,44 @@
 /**
- * Suivi logement — synchronisation entre appareils (optionnelle).
+ * Suivi logement — stockage des données dans une feuille Google et synchronisation entre appareils.
  *
  * À coller dans une feuille Google : Extensions > Apps Script.
  * Puis Déployer > Nouveau déploiement > Application web
  *   - Exécuter en tant que : Moi
  *   - Qui a accès : Tout le monde
- * L'adresse obtenue (elle finit par /exec) et la clé ci-dessous se saisissent
+ * Le mot de passe se règle dans les paramètres du projet, pas dans ce code :
+ *   Paramètres du projet (roue dentée) > Propriétés du script > Ajouter une propriété
+ *   - Propriété : MOT_DE_PASSE
+ *   - Valeur : le mot de passe de ton choix
+ * L'adresse obtenue (elle finit par /exec) et ce mot de passe se saisissent
  * dans l'appli, bouton « Synchronisation », une fois sur chaque appareil.
  *
  * La feuille reçoit deux onglets, « biens » et « supprimes » : une ligne par annonce
  * (identifiant, date de dernière modification, contenu). Ne les modifie pas à la main.
  */
 
-// Choisis ta propre clé (une phrase longue), la même que dans l'appli.
-var CLE = 'CHANGE-MOI-par-une-phrase-longue';
+/** Lit le mot de passe dans les propriétés du script (jamais écrit dans le code). */
+function motDePasse_() {
+  return PropertiesService.getScriptProperties().getProperty('MOT_DE_PASSE') || '';
+}
+
+/** Contrôle le mot de passe reçu. Renvoie '' si tout va bien, sinon le code d'erreur. */
+function refus_(recu) {
+  var attendu = motDePasse_();
+  if (!attendu) return 'config';
+  return recu === attendu ? '' : 'cle';
+}
 
 function doGet(e) {
-  if (!e || !e.parameter || e.parameter.key !== CLE) return sortie_({ error: 'cle' });
+  var refus = refus_(e && e.parameter ? e.parameter.key : '');
+  if (refus) return sortie_({ error: refus });
   return sortie_({ state: lire_() });
 }
 
 function doPost(e) {
   var corps;
   try { corps = JSON.parse(e.postData.contents); } catch (err) { return sortie_({ error: 'format' }); }
-  if (!corps || corps.key !== CLE) return sortie_({ error: 'cle' });
+  var refus = refus_(corps ? corps.key : '');
+  if (refus) return sortie_({ error: refus });
   var verrou = LockService.getScriptLock();
   verrou.waitLock(20000);
   try {

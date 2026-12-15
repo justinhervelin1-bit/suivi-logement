@@ -51,15 +51,15 @@ function sync(manual){
     .then(function(r){return r.json()})
     .then(function(res){if(!res||res.error||!res.state)throw new Error(res&&res.error||"réponse vide");
       var before=JSON.stringify(state);state=merge(state,res.state);if(JSON.stringify(state)!==before){saveLocal();render()}setStatus("Synchronisé à "+hhmm());if(manual)toast("Synchronisation terminée");return true})
-    .catch(function(e){setStatus("Synchronisation impossible ("+(e&&e.message==="cle"?"clé refusée":"feuille injoignable")+") · données gardées sur cet appareil");if(manual)toast("Synchronisation impossible");return false})
+    .catch(function(e){setStatus("Synchronisation impossible ("+(e&&e.message==="cle"?"mot de passe refusé":e&&e.message==="config"?"mot de passe non défini dans les paramètres du script":"feuille injoignable")+") · données gardées sur cet appareil");if(manual)toast("Synchronisation impossible");return false})
     .then(function(ok){syncing=false;return ok})}
 function planSync(){if(!cfg.url)return;clearTimeout(syncTimer);syncTimer=setTimeout(function(){sync(false)},2500)}
 function loadCfg(){try{var c=JSON.parse(localStorage.getItem(LSCFG)||"null");if(c&&c.url)cfg=c}catch(e){}}
 $("btn-sync").addEventListener("click",function(){
-  var url=h("input",{type:"url",id:"s-url",placeholder:"https://script.google.com/macros/s/…/exec",value:cfg.url||""}),key=h("input",{type:"text",id:"s-key",placeholder:"La clé choisie dans Code.gs",value:cfg.key||"",autocomplete:"off"}),err=h("p",{cls:"note",hidden:true});
+  var url=h("input",{type:"url",id:"s-url",placeholder:"https://script.google.com/macros/s/…/exec",value:cfg.url||""}),key=h("input",{type:"password",id:"s-key",placeholder:"Celui des paramètres du script",value:cfg.key||"",autocomplete:"off"}),err=h("p",{cls:"note",hidden:true});
   modal("Synchronisation entre appareils",[
-    h("p",{text:"Sans réglage, les données restent dans ce navigateur. Pour les retrouver sur ton téléphone et ton ordinateur, colle ici l'adresse de l'application web Apps Script et sa clé (voir le fichier README). À faire une fois sur chaque appareil."}),
-    h("label",{cls:"f"},["Adresse de l'application web",url]),h("label",{cls:"f"},["Clé",key]),err],
+    h("p",{text:"Sans réglage, les données restent dans ce navigateur. Pour les retrouver sur ton téléphone et ton ordinateur, colle ici l'adresse de l'application web Apps Script et son mot de passe (voir le fichier README). À faire une fois sur chaque appareil."}),
+    h("label",{cls:"f"},["Adresse de l'application web",url]),h("label",{cls:"f"},["Mot de passe",key]),err],
     [{label:"Fermer"},{label:"Désactiver",fn:function(){cfg={url:"",key:""};try{localStorage.removeItem(LSCFG)}catch(e){}setStatus("Données enregistrées sur cet appareil")}},
      {label:"Enregistrer et synchroniser",cls:"primary",keep:true,fn:function(){var u=url.value.trim();
         if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){err.textContent="L'adresse doit commencer par https://script.google.com/ et finir par /exec.";err.hidden=false;return}
