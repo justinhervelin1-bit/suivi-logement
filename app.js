@@ -101,6 +101,27 @@ $("btn-sync").addEventListener("click",function(){
         if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){err.textContent="L'adresse doit commencer par https://script.google.com/ et finir par /exec.";err.hidden=false;return}
         cfg={url:u,key:key.value.trim()};try{localStorage.setItem(LSCFG,JSON.stringify(cfg))}catch(e){}closeModal();sync(true)}}])});
 
+/* Lien d'invitation : il contient l'adresse de la feuille et le mot de passe, pour relier un autre appareil sans rien saisir.
+   Tout est placé après le # : cette partie de l'adresse n'est jamais envoyée à GitHub. */
+function lienInvitation(){var j=JSON.stringify({u:cfg.url,k:cfg.key});
+  return location.origin+location.pathname+"#inviter="+btoa(unescape(encodeURIComponent(j))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function lireInvitation(){var m=location.hash.match(/^#inviter=([A-Za-z0-9_-]+)/);if(!m)return false;
+  try{var t=m[1].replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";var o=JSON.parse(decodeURIComponent(escape(atob(t))));
+    if(!o||!/^https:\/\/script\.google\.com\/.+\/exec$/.test(o.u||""))return false;
+    cfg={url:o.u,key:String(o.k||"")};try{localStorage.setItem(LSCFG,JSON.stringify(cfg))}catch(e){}
+    try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash=""}
+    return true}catch(e){return false}}
+$("btn-invite").addEventListener("click",function(){
+  if(!cfg.url){modal("Inviter un autre appareil",[h("p",{text:"Relie d'abord cet appareil à la feuille Google (menu Plus, Synchronisation). Tu pourras ensuite créer un lien d'invitation."})],[{label:"Fermer"}]);return}
+  var lien=lienInvitation(),zone=h("textarea",{id:"inv-lien",readonly:true,rows:"4",value:lien,onfocus:function(e){e.target.select()}}),etat=h("p",{cls:"note",hidden:true});
+  modal("Inviter un autre appareil",[
+    h("p",{text:"Envoie ce lien par message à la personne, ou à toi-même pour ton téléphone. En l'ouvrant, son appli se relie toute seule à vos annonces : aucune adresse ni mot de passe à saisir."}),
+    h("label",{cls:"f"},["Lien d'invitation",zone]),
+    h("p",{text:"Ce lien contient le mot de passe de la synchronisation. Ne l'envoie qu'aux personnes qui doivent voir et modifier vos annonces."}),etat],
+    [{label:"Fermer"},{label:"Copier le lien",cls:"primary",keep:true,fn:function(){
+      var ok=function(){etat.textContent="Lien copié. Colle-le dans un message.";etat.hidden=false},ko=function(){zone.focus();zone.select();etat.textContent="Copie automatique impossible : le lien est sélectionné, copie-le à la main.";etat.hidden=false};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(lien).then(ok,ko);else ko()}}])});
+
 /* ---------- fenêtres ---------- */
 function modal(title,body,buttons){var root=$("modal-root");root.textContent="";
   var box=h("div",{cls:"box",role:"dialog","aria-modal":"true","aria-label":title},[h("h3",{text:title})].concat(body||[]));
@@ -399,8 +420,9 @@ $("btn-export").addEventListener("click",function(){if(typeof XLSX==="undefined"
 /* ---------- démarrage ---------- */
 function start(){
   loadCfg();
+  var invite=lireInvitation();
   var had=loadLocal();
-  var ready=function(){loaded=true;render(true);if(cfg.url)sync(false)};
+  var ready=function(){loaded=true;render(true);if(cfg.url)sync(false).then(function(ok){if(invite)toast(ok?"Cet appareil est relié à vos annonces":"Lien reçu, mais la feuille ne répond pas pour l'instant")})};
   var vide=!ids().length&&!Object.keys(state.supprimes).length;
   if(had&&!vide){ready()}
   else{fetch("annonces.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}).then(function(seed){seed=seed||{};state=seed.biens?{biens:seed.biens,supprimes:seed.supprimes||{}}:{biens:seed,supprimes:{}};
