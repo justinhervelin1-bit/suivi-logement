@@ -1,5 +1,5 @@
 /* Suivi logement — application autonome (GitHub Pages).
-   Données : localStorage du navigateur. Synchronisation optionnelle avec une feuille Google (apps-script/Code.gs). */
+   Données : localStorage du navigateur. Synchronisation optionnelle avec une feuille Google (Code.gs). */
 (function(){
 "use strict";
 var LS="suivi-logement-v1", LSCFG="suivi-logement-sync";
@@ -188,11 +188,11 @@ function parseBook(buf){var wb=XLSX.read(buf,{type:"array",cellDates:true}),name
     b.grandeSdb=String(val(R,"sdb")||"").trim().toLowerCase()==="oui";
     out.push(b)}
   return out}
-function planImport(rows){var bySig={},goneSig={},plan={add:[],upd:[],skipDel:0,skipNok:0,dup:0,same:0},seen={};
+function planImport(rows){var bySig={},goneSig={},plan={add:[],upd:[],nok:[],skipDel:0,skipNok:0,dup:0,same:0},seen={};
   ids().forEach(function(id){var s=sig(state.biens[id]);if(s)bySig[s]=id});
   for(var g in state.supprimes){var t=state.supprimes[g];if(t.sig&&!t.doublon)goneSig[t.sig]=1}
   rows.forEach(function(b){var id=keyOf(b),s=sig(b);
-    if(b._nok){plan.skipNok++;return}
+    if(b._nok){plan.skipNok++;if(!state.biens[id]&&!(s&&bySig[s])&&!state.supprimes[id]&&!(s&&goneSig[s])&&!seen["n:"+id]){seen["n:"+id]=1;plan.nok.push([id,b])}return}
     if(seen[id]||(s&&seen["s:"+s])){plan.dup++;return}seen[id]=1;if(s)seen["s:"+s]=1;
     var ex=state.biens[id]?id:(s&&bySig[s])||null;
     if(ex){var cur=state.biens[ex],p={};
@@ -209,7 +209,8 @@ function planImport(rows){var bySig={},goneSig={},plan={add:[],upd:[],skipDel:0,
 function runImport(plan){var now=Date.now();
   plan.add.forEach(function(x){x[1].maj=now;state.biens[x[0]]=x[1]});
   plan.upd.forEach(function(x){var b=state.biens[x[0]];if(!b)return;for(var k in x[1])b[k]=x[1][k];b.maj=now});
-  closeModal();changed();toast("Import terminé : "+plan.add.length+" ajoutées, "+plan.upd.length+" mises à jour")}
+  plan.nok.forEach(function(x){var b=x[1];state.supprimes[x[0]]={ville:b.ville||"",type:b.type||"",surface:b.surface,loyer:b.loyer,url:b.url||"",sig:sig(b),date:today(),maj:now,doublon:false}});
+  closeModal();note("");changed();toast("Import terminé : "+plan.add.length+" ajoutées, "+plan.upd.length+" mises à jour")}
 $("btn-import").addEventListener("click",function(){if(typeof XLSX==="undefined"){toast("Le lecteur Excel n'a pas pu se charger, recharge la page");return}$("file").value="";$("file").click()});
 $("file").addEventListener("change",function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();
   rd.onload=function(){var rows;try{rows=parseBook(new Uint8Array(rd.result))}catch(err){toast("Fichier illisible");return}
@@ -217,9 +218,9 @@ $("file").addEventListener("change",function(e){var f=e.target.files[0];if(!f)re
     var plan=planImport(rows),ul=h("ul");
     plan.add.slice(0,12).forEach(function(x){ul.appendChild(h("li",{text:x[1].ville+" · "+x[1].type+(x[1].surface!=null?" · "+x[1].surface+" m²":"")+(x[1].loyer!=null?" · "+x[1].loyer+" €":"")}))});
     if(plan.add.length>12)ul.appendChild(h("li",{text:"… et "+(plan.add.length-12)+" autres"}));
-    var sum=h("ul");[plan.add.length+" nouvelle(s) annonce(s) à ajouter",plan.upd.length+" annonce(s) existante(s) à mettre à jour (avis, suivi et commentaires conservés)",plan.same+" déjà à jour",plan.dup+" doublon(s) dans le fichier, ignorés",plan.skipDel+" déjà supprimée(s) ici, ignorée(s)",plan.skipNok+" notée(s) NOK dans le fichier, ignorée(s)"].forEach(function(t){sum.appendChild(h("li",{text:t}))});
+    var sum=h("ul");[plan.add.length+" nouvelle(s) annonce(s) à ajouter",plan.upd.length+" annonce(s) existante(s) à mettre à jour (avis, suivi et commentaires conservés)",plan.same+" déjà à jour",plan.dup+" doublon(s) dans le fichier, ignorés",plan.skipDel+" déjà supprimée(s) ici, ignorée(s)",plan.skipNok+" notée(s) NOK dans le fichier, non ajoutée(s)"+(plan.nok.length?" (dont "+plan.nok.length+" mémorisée(s) comme supprimée(s))":"")].forEach(function(t){sum.appendChild(h("li",{text:t}))});
     modal("Import de "+f.name,[h("p",{text:rows.length+" lignes lues."}),sum,plan.add.length?h("p",{text:"Nouvelles annonces :"}):null,plan.add.length?ul:null],
-      plan.add.length+plan.upd.length?[{label:"Annuler"},{label:"Importer",cls:"primary",keep:true,fn:function(){runImport(plan)}}]:[{label:"Fermer"}])};
+      plan.add.length+plan.upd.length+plan.nok.length?[{label:"Annuler"},{label:"Importer",cls:"primary",keep:true,fn:function(){runImport(plan)}}]:[{label:"Fermer"}])};
   rd.readAsArrayBuffer(f)});
 
 /* ---------- doublons ---------- */
@@ -259,8 +260,11 @@ function start(){
   loadCfg();
   var had=loadLocal();
   var ready=function(){loaded=true;render(true);if(cfg.url)sync(false)};
-  if(had){ready()}
-  else{fetch("data/annonces.json").then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}).then(function(seed){seed=seed||{};state=seed.biens?{biens:seed.biens,supprimes:seed.supprimes||{}}:{biens:seed,supprimes:{}};saveLocal();ready()})}
+  var vide=!ids().length&&!Object.keys(state.supprimes).length;
+  if(had&&!vide){ready()}
+  else{fetch("annonces.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}).then(function(seed){seed=seed||{};state=seed.biens?{biens:seed.biens,supprimes:seed.supprimes||{}}:{biens:seed,supprimes:{}};
+      if(!ids().length)note("Les annonces de départ n'ont pas pu être chargées (fichier annonces.json introuvable dans le dépôt). Utilise « Importer un Excel » avec ton classeur pour les charger.");
+      saveLocal();ready()})}
   document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&cfg.url)sync(false)});
   if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(function(){})}
 window.__suivi={merge:merge,state:function(){return state}};
