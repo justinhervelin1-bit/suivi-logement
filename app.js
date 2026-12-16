@@ -39,8 +39,8 @@ var CRIT=[
   {id:"cuisine",label:"Cuisine",niv:[["semi","Semi-équipée ou aménagée",0.5],["equipee","Équipée",1]],auto:function(b){return niveauCuisine(b)}},
   {id:"stat",label:"Stationnement",aide:"Garage ou place privative",niv:[["non","Non",0],["oui","Oui",1]],
    auto:function(b,t){if(/pas de parking|sans parking|pas de stationnement/.test(t))return "non";return /garage|parking|\bbox\b|place privee|place privative/.test(t)?"oui":null}},
-  {id:"energie",label:"Énergie",niv:[["non","Classe D à G",0],["oui","Classe A à C",1]],
-   auto:function(b,t){var m=t.match(/classe energie ([a-g])\b/);return m?("abc".indexOf(m[1])>=0?"oui":"non"):null}}
+  {id:"energie",label:"Énergie",niv:[["non","Classe E à G",0],["moyen","Classe D",0.5],["oui","Classe A à C",1]],
+   auto:function(b,t){var m=t.match(/classe energie ([a-g])\b/);return m?("abc".indexOf(m[1])>=0?"oui":m[1]==="d"?"moyen":"non"):null}}
 ];
 var OBLIG=[
   {id:"ext",label:"Extérieur avec accès direct pour le chat",court:"extérieur",aide:"Balcon, loggia, terrasse ou jardin accessible depuis le logement. Un jardin seulement commun ne compte pas.",
@@ -185,25 +185,50 @@ function bandeauHors(){var box=$("hors"),L=ids().filter(function(id){return hors
     h("button",{cls:"btn rouge",text:"Les retirer",onclick:function(){var ul=h("ul");L.forEach(function(id){var b=state.biens[id];ul.appendChild(h("li",{text:(b.ville||"")+", "+(b.type||"")+(b.loyer!=null?", "+b.loyer+" €":"")+" ("+avisOf(b)+") : "+raison(cotation(b))}))});
       modal("Supprimer définitivement ces "+L.length+" annonces ?",[h("p",{text:"Elles ne respectent pas les critères obligatoires. Si l'une d'elles a en réalité un extérieur ou une cuisine, ferme cette fenêtre et corrige-la dans son menu Cotation."}),ul],
         [{label:"Non, les garder"},{label:"Oui, supprimer les "+L.length,cls:"danger",fn:function(){L.forEach(function(id){bury(id,false)});statFilter="";changed();toast(L.length+" annonces supprimées")}}])}})]))}
+/* ---------- pastilles : un petit logo de couleur par critère ----------
+   Vert = oui, jaune = moyen, rouge = non, gris = à définir. Calculées à l'affichage à partir de la cotation : rien n'est enregistré en plus. */
+var ICO={
+  ext:'<path d="M12 22v-7"/><path d="M12 15a5 5 0 0 0 5-5c0-3-2.5-6-5-8-2.5 2-5 5-5 8a5 5 0 0 0 5 5z"/>',
+  cuisine:'<path d="M7 2v20"/><path d="M4 2v6a3 3 0 0 0 6 0V2"/><path d="M17 22V2c-2.5 2-3.5 5-3.5 9H17"/>',
+  loyer:'<path d="M18 7a6.5 6.5 0 1 0 0 10"/><path d="M4 10h9"/><path d="M4 14h9"/>',
+  sdb:'<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>',
+  bain:'<path d="M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M6 12V6a2 2 0 0 1 4 0"/>',
+  maison:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  surface:'<path d="M4 4h16v16H4z"/><path d="M4 9h3"/><path d="M4 14h3"/><path d="M10 20v-3"/><path d="M15 20v-3"/>',
+  cave:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4"/><path d="M12 11v10"/>',
+  piece:'<path d="M4 4h16v16H4z"/><path d="M12 8v8"/><path d="M8 12h8"/>',
+  stat:'<path d="M4 17v-4l2-6h12l2 6v4z"/><path d="M4 13h16"/><path d="M7 17v2"/><path d="M17 17v2"/>',
+  energie:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'};
+var ETAT_TXT={vert:"oui",jaune:"moyen",rouge:"non",gris:"à définir"};
+function ico(k){var s=document.createElement("i");s.setAttribute("aria-hidden","true");s.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+ICO[k]+'</svg>';return s}
+function pastille(k,coul,label,detail){return h("button",{type:"button",cls:"pst p-"+coul,title:detail+" ("+ETAT_TXT[coul]+"). Cliquer pour ouvrir la cotation.","aria-label":detail+", "+ETAT_TXT[coul],onclick:function(e){var f=e.currentTarget.closest(".fiche"),d=f&&f.querySelector("details.cotation");if(d){d.open=true;d.scrollIntoView({block:"nearest",behavior:"smooth"})}}},[ico(k),label])}
+function coulRow(r){return !r.v?"gris":r.pts>=r.max?"vert":r.pts<=0?"rouge":"jaune"}
+function court(s){s=String(s||"").split("(")[0].trim();return s.length>30?s.slice(0,29).trim()+"…":s}
+function pastilles(b,c){var R={};c.rows.forEach(function(r){R[r.c.id]=r});
+  var ext=c.ob[0].etat,cui=c.ob[1].etat,loy=c.ob[2].etat,ex=b.exterieur&&!/^(aucun|non)/i.test(b.exterieur)?b.exterieur:"";
+  var det=function(r){return r.c.label+" : "+(r.niv?r.niv[1].toLowerCase():"à coter")};
+  var L=[];
+  L.push(pastille("ext",ext==="ok"?"vert":ext==="ko"?"rouge":"gris",ext==="ok"?(court(ex)||"Extérieur"):ext==="ko"?"Pas d'extérieur":"Extérieur","Extérieur accessible au chat"+(ex?" : "+ex:"")));
+  var cc=cui==="ko"?"rouge":cui==="adefinir"?"gris":R.cuisine.v==="equipee"?"vert":"jaune";
+  L.push(pastille("cuisine",cc,cui==="ko"?"Pas de cuisine":R.cuisine.v==="equipee"?"Cuisine équipée":cc==="jaune"?"Cuisine aménagée":"Cuisine","Cuisine"+(b.cuisine?" : "+b.cuisine:"")));
+  L.push(pastille("loyer",loy==="ok"?"vert":loy==="ko"?"rouge":"gris",loy==="ko"?"Au-dessus de 1 050 €":"Loyer","Loyer jusqu'à 1 050 € charges comprises"));
+  L.push(pastille("sdb",coulRow(R.sdb),R.sdb.v==="grande"?"Grande salle de bains":R.sdb.v==="petite"?"Petite salle de bains":"Salle de bains",det(R.sdb)));
+  L.push(pastille("bain",coulRow(R.bain),"Baignoire",det(R.bain)));
+  L.push(pastille("maison",coulRow(R.maison),R.maison.v==="non"?"Appartement":"Maison",det(R.maison)));
+  L.push(pastille("surface",coulRow(R.surface),R.surface.v==="s2"?"70 m² et plus":R.surface.v==="s1"?"65 à 70 m²":R.surface.v==="s0"?"Moins de 65 m²":"Surface",det(R.surface)));
+  L.push(pastille("cave",coulRow(R.cave),"Cave ou cellier",det(R.cave)));
+  L.push(pastille("piece",coulRow(R.piece),"Pièce en plus",det(R.piece)));
+  L.push(pastille("stat",coulRow(R.stat),"Stationnement",det(R.stat)));
+  var en=norm(b.detail).match(/classe energie ([a-g])\b/);
+  L.push(pastille("energie",coulRow(R.energie),"Énergie"+(en&&!R.energie.manuel?" "+en[1].toUpperCase():""),det(R.energie)));
+  return h("div",{cls:"pastilles"},L)}
 function cardLeft(id,b){
-  var c=cotation(b),rel=relance(b),R={};c.rows.forEach(function(r){R[r.c.id]=r});
+  var c=cotation(b),rel=relance(b);
   var mes=h("div",{cls:"mesures"});
   [[b.surface!=null?String(b.surface).replace(".",",")+" m²":null,true],[b.chambres!=null?b.chambres+(b.chambres>1?" chambres":" chambre"):null,true],[b.surface&&b.loyer?(b.loyer/b.surface).toFixed(1).replace(".",",")+" € par m²":null,false]].filter(function(x){return x[0]}).forEach(function(x,i){if(i)mes.appendChild(document.createTextNode(", "));mes.appendChild(x[1]?h("strong",{text:x[0]}):document.createTextNode(x[0]))});
   if(!mes.childNodes.length)mes.textContent="Surface et chambres non indiquées";
-  var ext=c.ob[0].etat,cui=c.ob[1].etat,loy=c.ob[2].etat,ex=b.exterieur&&!/^(aucun|non)/i.test(b.exterieur)?b.exterieur:"";
-  var atouts=h("div",{cls:"atouts"},[
-    ext==="ok"?h("span",{cls:"atout oui",text:ex||"Extérieur accessible"}):ext==="ko"?h("span",{cls:"atout non",text:"Pas d'extérieur accessible"}):h("span",{cls:"atout na",text:"Extérieur à définir"+(ex?" ("+ex.charAt(0).toLowerCase()+ex.slice(1)+")":"")}),
-    cui==="ko"?h("span",{cls:"atout non",text:"Pas de cuisine"}):cui==="adefinir"?h("span",{cls:"atout na",text:"Cuisine à définir"}):h("span",{cls:"atout"+(R.cuisine.v==="equipee"?" oui":""),text:R.cuisine.v==="equipee"?"Cuisine équipée":"Cuisine aménagée"}),
-    loy==="ko"?h("span",{cls:"atout non",text:"Au-dessus de 1 050 €"}):loy==="adefinir"?h("span",{cls:"atout na",text:"Loyer à définir"}):null,
-    R.sdb.v==="grande"?h("span",{cls:"atout oui",text:"Grande salle de bains"}):R.sdb.v==="indices"?h("span",{cls:"atout oui",text:"Salle de bains prometteuse"}):R.sdb.v==="petite"?h("span",{cls:"atout",text:"Petite salle de bains"}):null,
-    R.bain.v==="oui"?h("span",{cls:"atout oui",text:"Baignoire"}):null,
-    R.cave.v==="oui"?h("span",{cls:"atout oui",text:"Cave ou cellier"}):null,
-    R.piece.v==="oui"?h("span",{cls:"atout oui",text:"Pièce en plus"}):null,
-    R.stat.v==="oui"?h("span",{cls:"atout oui",text:"Stationnement"}):null,
-    R.energie.v==="oui"?h("span",{cls:"atout oui",text:"Énergie A à C"}):null,
-    b.meuble==="Oui"?h("span",{cls:"atout",text:"Meublé"}):null,
-    c.na.length?h("span",{cls:"atout na",title:"Critères à coter dans le menu Cotation"},[h("b",{text:"NA"})," "+c.na.join(", ").toLowerCase()]):null,
-    rel!=null?h("span",{cls:"atout non"},[h("b",{text:"À relancer"}),", mail il y a "+rel+" jours"]):null]);
+  var extras=[b.meuble==="Oui"?h("span",{cls:"atout",text:"Meublé"}):null,rel!=null?h("span",{cls:"atout non"},[h("b",{text:"À relancer"}),", mail il y a "+rel+" jours"]):null].filter(Boolean);
+  var atouts=h("div",{cls:"atouts"},[pastilles(b,c)].concat(extras.length?[h("div",{cls:"extras"},extras)]:[]));
   var prix=h("span",{cls:"prix"},b.loyer!=null?[Math.round(b.loyer).toLocaleString("fr-FR")+" € ",h("small",{text:"par mois"})]:["Loyer ?"]);
   return h("div",{cls:"infos"},[
     h("div",{cls:"plaque"+(c.ko.length?" hors":c.score<3?" bas":""),title:"Score sur 10","aria-label":"Score "+fr1(c.score)+" sur 10"},[h("b",{text:fr1(c.score)}),h("small",{text:"sur 10"})]),
@@ -299,11 +324,12 @@ function bareme(){
   var t2=h("table",{cls:"tbar"},[h("thead",null,[h("tr",null,[h("th",{text:"Critère coté"}),h("th",{text:"Points par niveau"}),h("th",{cls:"num",text:"Max"})])]),tb]);
   modal("Barème de cotation",[
     h("p",{text:"Chaque annonce est lue automatiquement. Ce que l'annonce ne dit pas reste en NA, sur fond gris, jusqu'à ce que tu le cotes dans le menu Cotation de la fiche. Un critère en NA compte pour 0 point."}),t1,t2,
-    h("p",{text:"Le meublé et le loyer ne donnent aucun point. Barème revu le 15 décembre 2026."})],[{label:"Fermer"}])}
+    h("p",{text:"Le meublé et le loyer ne donnent aucun point. Barème revu le 15 décembre 2026, niveau intermédiaire pour l'énergie (classe D) ajouté le 16."})],[{label:"Fermer"}])}
 $("btn-bareme").addEventListener("click",bareme);
 $("btn-help").addEventListener("click",function(){
   modal("Comment ça marche",[
     h("p",{text:"La plaque bleue de chaque fiche donne son score sur 10. Le détail est dans « Cotation », sur la fiche, et le barème complet dans le menu Plus."}),
+    h("p",{text:"Pastilles : chaque critère a son petit logo de couleur sur la fiche. Vert : oui. Jaune : moyen. Rouge : non. Gris : à définir. Un clic sur une pastille ouvre la cotation de l'annonce."}),
     h("p",{text:"NA : un critère sur fond gris n'a pas pu être lu dans l'annonce. Ouvre « Cotation » et choisis le niveau d'après les photos ou la visite. Un niveau encadré en pointillés vient de l'annonce ; clique un autre niveau pour le corriger, ou NA pour revenir à l'annonce."}),
     h("p",{text:"Hors critères : sans extérieur accessible au chat, sans cuisine ou au-dessus de 1 050 €, l'annonce est signalée en haut de page. Tu peux la corriger dans « Cotation » ou la retirer."}),
     h("p",{text:"NOK : choisir « NOK (supprimer) » dans Mon avis demande une confirmation, puis retire l'annonce pour de bon. Un prochain import ne la fera pas revenir."}),

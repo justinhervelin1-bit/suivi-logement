@@ -150,6 +150,18 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:.82rem;font-weight:
 label.f>*{font-size:.95rem;font-weight:500;background:#fff;border:1.5px solid var(--trait);border-radius:10px;padding:8px 10px;width:100%;min-width:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--encre);color:#fff;padding:10px 18px;border-radius:999px;font-weight:500;z-index:60;max-width:90vw}
 
+/* pastilles : un petit logo de couleur par critère (vert oui, jaune moyen, rouge non, gris à définir) */
+.atouts{flex-direction:column;gap:7px}
+.pastilles,.extras{display:flex;flex-wrap:wrap;gap:6px}
+.pst{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:999px;padding:2px 10px 2px 2px;font-size:.83rem;font-weight:600;background:var(--pf);color:var(--pt);line-height:1.2}
+.pst i{width:22px;height:22px;border-radius:50%;background:var(--pc);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pst:hover{border-color:var(--pc)}
+.p-vert{--pc:var(--vert);--pf:var(--vert-f);--pt:#0f6b46} .p-jaune{--pc:var(--soleil);--pf:var(--soleil-f);--pt:#7a5200}
+.p-rouge{--pc:var(--rose);--pf:var(--rose-f);--pt:#a5203f} .p-gris{--pc:#aab3c6;--pf:#f1f3f8;--pt:#5d6988;border:1px dashed #b3bccf;font-weight:500}
+.legende{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:.84rem;color:var(--doux)}
+.legende span{display:inline-flex;align-items:center;gap:6px;border:0;font-weight:500}
+.legende span::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--pc)}
+
 /* hors critères, NA et menu Cotation */
 .alerte{background:var(--rose-f);border:1px solid #f3b6c5;color:#7d1c36;border-radius:14px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
 .alerte p{margin:0;flex:1 1 320px}
@@ -244,6 +256,7 @@ label.f>*{font-size:.95rem;font-weight:500;background:#fff;border:1.5px solid va
         <option value="avis">Rangé par avis</option><option value="score">Meilleur score d'abord</option><option value="loyer">Loyer le plus bas d'abord</option><option value="surface">Plus grande surface d'abord</option><option value="date">Plus récentes d'abord</option>
       </select>
     </div>
+    <div class="legende" aria-label="Légende des pastilles"><b>Pastilles :</b><span class="p-vert">Oui</span><span class="p-jaune">Moyen</span><span class="p-rouge">Non</span><span class="p-gris">À définir</span></div>
   </div>
   <div class="liste" id="list"><div class="vide-liste">Chargement des annonces…</div></div>
 </main>
