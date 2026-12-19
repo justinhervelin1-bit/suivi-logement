@@ -141,6 +141,7 @@ function visible(){var q=norm($("q").value),fs=$("f-suivi").value,arr=[];
   ids().forEach(function(id){var b=state.biens[id];
     if(avisFilter&&avisOf(b)!==avisFilter)return;
     if(fs){if(fs==="__none"){if(b.suivi)return}else if(b.suivi!==fs)return}
+    if($("f-allume").checked&&!b.allume)return;
     if($("f-maison").checked&&b.type!=="Maison")return;
     if($("f-70").checked&&!(b.surface>=70))return;
     if($("f-ext").checked&&!hasExt(b))return;
@@ -155,6 +156,7 @@ function visible(){var q=norm($("q").value),fs=$("f-suivi").value,arr=[];
     if(mode==="surface")return (b.surface||0)-(a.surface||0);
     if(mode==="date")return String(b.ajoute||"").localeCompare(String(a.ajoute||""));
     if(mode==="avis"&&rank(a)!==rank(b))return rank(a)-rank(b);
+    if(mode==="avis"&&!!a.allume!==!!b.allume)return a.allume?-1:1;
     return score(b)-score(a)||(a.loyer||0)-(b.loyer||0)});
   return arr}
 function clearQuick(){statFilter="";avisFilter="";$("f-suivi").value=""}
@@ -171,6 +173,7 @@ function stats(){var c={nouv:0,acont:0,mail:0,rel:0,vis:0,fait:0},par={NOUVEAU:0
       if(!was){if(d[2]==="stat")statFilter=d[3];if(d[2]==="avis")avisFilter=d[3];if(d[2]==="suivi")$("f-suivi").value=d[3]}
       render(true)}},[h("b",{text:String(c[d[0]])}),h("span",{text:d[1]})]))});
   bandeauHors();
+  var na=ids().filter(function(id){return state.biens[id].allume}).length,ne=$("n-allume");if(ne)ne.textContent=String(na);
   var tabs=$("tabs");tabs.textContent="";
   [["","Toutes",tot,"a-tous"]].concat(ORDRE.map(function(a){return [a,AVIS_UI[a].onglet,par[a],"a-"+AVIS_UI[a].k]})).forEach(function(t){
     if(t[0]==="NOUVEAU"&&!t[2]&&avisFilter!=="NOUVEAU")return;
@@ -199,6 +202,10 @@ var ICO={
   piece:'<path d="M4 4h16v16H4z"/><path d="M12 8v8"/><path d="M8 12h8"/>',
   stat:'<path d="M4 17v-4l2-6h12l2 6v4z"/><path d="M4 13h16"/><path d="M7 17v2"/><path d="M17 17v2"/>',
   energie:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'};
+var AMPOULE='<path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>';
+function ampoule(cls,taille){var s=document.createElement("i");s.className=cls;s.setAttribute("aria-hidden","true");s.innerHTML='<svg viewBox="0 0 24 24" width="'+taille+'" height="'+taille+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+AMPOULE+'</svg>';return s}
+/* Interrupteur d'une fiche : réglage uniquement manuel, enregistré dans b.allume (et synchronisé comme le reste). */
+function interrupteur(id,b){return h("button",{type:"button",cls:"inter",id:"amp-"+id,"aria-pressed":b.allume?"true":"false",title:"Allume l'ampoule pour les logements qui valent le coup : réponse du propriétaire, visite… Éteins-la pour un bien sans suite.",onclick:function(){var c=state.biens[id];if(c)patch(id,{allume:!c.allume})}},[ampoule("amp",17),h("span",{cls:"inter-txt",text:b.allume?"Allumé":"Éteint"}),h("i",{cls:"piste","aria-hidden":"true"})])}
 var ETAT_TXT={vert:"oui",jaune:"moyen",rouge:"non",gris:"à définir"};
 function ico(k){var s=document.createElement("i");s.setAttribute("aria-hidden","true");s.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+ICO[k]+'</svg>';return s}
 function pastille(k,coul,label,detail){return h("button",{type:"button",cls:"pst p-"+coul,title:detail+" ("+ETAT_TXT[coul]+"). Cliquer pour ouvrir la cotation.","aria-label":detail+", "+ETAT_TXT[coul],onclick:function(e){var f=e.currentTarget.closest(".fiche"),d=f&&f.querySelector("details.cotation");if(d){d.open=true;d.scrollIntoView({block:"nearest",behavior:"smooth"})}}},[ico(k),label])}
@@ -233,7 +240,7 @@ function cardLeft(id,b){
   return h("div",{cls:"infos"},[
     h("div",{cls:"plaque"+(c.ko.length?" hors":c.score<3?" bas":""),title:"Score sur 10","aria-label":"Score "+fr1(c.score)+" sur 10"},[h("b",{text:fr1(c.score)}),h("small",{text:"sur 10"})]),
     h("div",{cls:"txt"},[
-      h("div",{cls:"tete"},[h("h3",{text:b.ville||"Ville ?"}),b.type?h("span",{cls:"type"+(b.type==="Maison"?" maison":""),text:b.type}):null,prix]),
+      h("div",{cls:"tete"},[b.allume?(function(){var l=ampoule("lampe",14);l.title="Ampoule allumée";return l})():null,h("h3",{text:b.ville||"Ville ?"}),b.type?h("span",{cls:"type"+(b.type==="Maison"?" maison":""),text:b.type}):null,prix]),
       mes,atouts,b.detail?h("p",{cls:"descr",text:b.detail}):null])])}
 /* Le menu Cotation d'une annonce : une échelle par critère, pré-remplie d'après l'annonce, corrigeable à la main. */
 function setCot(id,key,val){var b=state.biens[id];if(!b)return;var m={};for(var k in (b.cot||{}))m[k]=b.cot[k];if(val)m[key]=val;else delete m[key];patch(id,{cot:m})}
@@ -255,7 +262,8 @@ function echelleOblig(id,x){var box=h("div",{cls:"echelle",role:"group"});
 function resumeCot(b){var c=cotation(b);return fr1(c.pts)+" points sur "+c.max+(c.ko.length?", hors critères":"")+(c.na.length?", "+c.na.length+" en NA":"")+(c.adef.length?", "+c.adef.length+" à définir":"")}
 /* Après une saisie : on met à jour la partie gauche de la fiche, sa couleur, sa grille de cotation et les compteurs, sans reconstruire la liste (les champs en cours de saisie restent en place). */
 function refreshCard(id){var b=state.biens[id],el=document.querySelector('.fiche[data-id="'+id+'"]');stats();if(!b||!el)return;
-  el.className="fiche a-"+AVIS_UI[avisOf(b)].k;
+  el.className="fiche a-"+AVIS_UI[avisOf(b)].k+(b.allume?" allume":"");
+  var bt=el.querySelector(".inter");if(bt){bt.setAttribute("aria-pressed",b.allume?"true":"false");var tx=bt.querySelector(".inter-txt");if(tx)tx.textContent=b.allume?"Allumé":"Éteint"}
   el.replaceChild(cardLeft(id,b),el.firstChild);
   var em=el.querySelector(".suivi summary em");if(em)em.textContent=resume(b)||"rien pour l'instant";
   var ec=el.querySelector(".cotation summary em");if(ec)ec.textContent=resumeCot(b);
@@ -273,7 +281,7 @@ function card(id,b0){
   var suivi=h("select",{id:"suivi-"+id,onchange:function(e){var v=e.target.value,p={suivi:v};b=live();if(v==="Mail envoyé"&&!b.dateContact)p.dateContact=today();patch(id,p)}});
   suivi.appendChild(h("option",{value:"",text:"Pas commencé"}));SUIVI.forEach(function(s){suivi.appendChild(h("option",{value:s,text:s}))});suivi.value=b.suivi||"";
   var lien=/^https:\/\//.test(b.url||"")?h("a",{cls:"voir",href:b.url,target:"_blank",rel:"noopener noreferrer",text:specific(b.url)?"Voir l'annonce":"Voir la page de résultats"}):h("span",{cls:"paslien",text:"Pas de lien enregistré"});
-  var cote=h("div",{cls:"cote"},[h("label",{cls:"lab"},["Mon avis",avis]),h("label",{cls:"lab"},["Étape",suivi]),lien]);
+  var cote=h("div",{cls:"cote"},[interrupteur(id,b),h("label",{cls:"lab"},["Mon avis",avis]),h("label",{cls:"lab"},["Étape",suivi]),lien]);
   var ouvert=openSet[id]!==undefined?openSet[id]:!!(b.suivi||b.commentaire||b.dateVisite);
   var cot=h("details",{cls:"suite cotation",open:!!openSet["c:"+id],ontoggle:function(e){openSet["c:"+id]=e.target.open}},[
     h("summary",null,["Cotation",h("em",{text:resumeCot(b)})]),
@@ -286,7 +294,7 @@ function card(id,b0){
       h("label",{cls:"lab"},["Visite le",h("input",{type:"date",id:"dv-"+id,value:b.dateVisite||"",onchange:function(e){var p={dateVisite:e.target.value};b=live();if(e.target.value&&(!b.suivi||b.suivi==="À contacter"||b.suivi==="Mail envoyé"||b.suivi==="Réponse reçue"))p.suivi="Visite prévue";patch(id,p)}})]),
       h("label",{cls:"lab large"},["Notes",h("textarea",{id:"com-"+id,placeholder:"Contact, réponse du propriétaire, impressions de visite…",value:b.commentaire||"",oninput:function(e){var c=live();c.commentaire=e.target.value;c.maj=Date.now();saveLocal();planSync();var em=e.target.closest(".fiche").querySelector(".suivi summary em");if(em)em.textContent=resume(c)||"rien pour l'instant"}})]),
       h("div",{cls:"bas-fiche"},[h("span",{text:[b.source?"Source : "+b.source:null,b.ajoute?"ajoutée le "+frDate(b.ajoute):null].filter(Boolean).join(", ")})])])]);
-  return h("article",{cls:"fiche a-"+AVIS_UI[avisOf(b)].k,"data-id":id},[cardLeft(id,b),cote,cot,suite])}
+  return h("article",{cls:"fiche a-"+AVIS_UI[avisOf(b)].k+(b.allume?" allume":""),"data-id":id},[cardLeft(id,b),cote,cot,suite])}
 function render(force){
   var list=$("list"),a=document.activeElement;
   if(!force&&a&&list.contains(a)&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&a.type!=="checkbox"))){pending=true;stats();return}
@@ -295,7 +303,7 @@ function render(force){
   if(!loaded){list.appendChild(h("div",{cls:"vide-liste",text:"Chargement des annonces…"}));return}
   var arr=visible();
   if(!ids().length)list.appendChild(h("div",{cls:"vide-liste",text:"Aucune annonce pour l'instant. Importe ton classeur Excel ou ajoute une annonce à la main."}));
-  else if(!arr.length)list.appendChild(h("div",{cls:"vide-liste"},["Aucune annonce ne correspond à ces filtres. ",h("button",{cls:"btn",text:"Tout afficher",onclick:function(){clearQuick();$("q").value="";["f-maison","f-70","f-ext"].forEach(function(i){$(i).checked=false});render(true)}})]));
+  else if(!arr.length)list.appendChild(h("div",{cls:"vide-liste"},["Aucune annonce ne correspond à ces filtres. ",h("button",{cls:"btn",text:"Tout afficher",onclick:function(){clearQuick();$("q").value="";["f-allume","f-maison","f-70","f-ext"].forEach(function(i){$(i).checked=false});try{localStorage.removeItem("sl-allume")}catch(e){}render(true)}})]));
   var groupe=$("sort").value==="avis"&&!avisFilter,dernier=null;
   arr.forEach(function(x){var av=avisOf(x[1]);
     if(groupe&&av!==dernier){dernier=av;var n=arr.filter(function(y){return avisOf(y[1])===av}).length;
@@ -303,9 +311,9 @@ function render(force){
     list.appendChild(card(x[0],x[1]))});
   if(fid&&$(fid))$(fid).focus({preventScroll:true});window.scrollTo(0,y)}
 $("list").addEventListener("focusout",function(){setTimeout(function(){if(pending&&!$("list").contains(document.activeElement))render()},0)});
-["q","f-suivi","sort","f-maison","f-70","f-ext"].forEach(function(id){$(id).addEventListener(id==="q"?"input":"change",function(){if(id==="f-suivi")statFilter="";try{localStorage.setItem("sl-sort",$("sort").value)}catch(e){}render(true)})});
+["q","f-suivi","sort","f-allume","f-maison","f-70","f-ext"].forEach(function(id){$(id).addEventListener(id==="q"?"input":"change",function(){if(id==="f-suivi")statFilter="";try{localStorage.setItem("sl-sort",$("sort").value);localStorage.setItem("sl-allume",$("f-allume").checked?"1":"")}catch(e){}render(true)})});
 $("f-suivi").appendChild(h("option",{value:"__none",text:"Pas commencé"}));SUIVI.forEach(function(s){$("f-suivi").appendChild(h("option",{value:s,text:s}))});
-try{var sv=localStorage.getItem("sl-sort");if(sv)$("sort").value=sv}catch(e){}
+try{var sv=localStorage.getItem("sl-sort");if(sv)$("sort").value=sv;if(localStorage.getItem("sl-allume")==="1")$("f-allume").checked=true}catch(e){}
 /* Menu « Plus » et aide */
 (function(){var btn=$("btn-more"),pop=$("more");
   function set(o){pop.hidden=!o;btn.setAttribute("aria-expanded",o?"true":"false")}
@@ -329,6 +337,7 @@ $("btn-bareme").addEventListener("click",bareme);
 $("btn-help").addEventListener("click",function(){
   modal("Comment ça marche",[
     h("p",{text:"La plaque bleue de chaque fiche donne son score sur 10. Le détail est dans « Cotation », sur la fiche, et le barème complet dans le menu Plus."}),
+    h("p",{text:"Ampoule : l'interrupteur de chaque fiche se règle à la main. Allume-le pour un logement qui vaut le coup (réponse du propriétaire, visite prévue ou faite). Les fiches allumées sont entourées de jaune et passent en tête de leur groupe. Le bouton « Allumés seulement », dans les filtres, masque les biens éteints, restés sans réponse."}),
     h("p",{text:"Pastilles : chaque critère a son petit logo de couleur sur la fiche. Vert : oui. Jaune : moyen. Rouge : non. Gris : à définir. Un clic sur une pastille ouvre la cotation de l'annonce."}),
     h("p",{text:"NA : un critère sur fond gris n'a pas pu être lu dans l'annonce. Ouvre « Cotation » et choisis le niveau d'après les photos ou la visite. Un niveau encadré en pointillés vient de l'annonce ; clique un autre niveau pour le corriger, ou NA pour revenir à l'annonce."}),
     h("p",{text:"Hors critères : sans extérieur accessible au chat, sans cuisine ou au-dessus de 1 050 €, l'annonce est signalée en haut de page. Tu peux la corriger dans « Cotation » ou la retirer."}),
@@ -365,7 +374,7 @@ function parseBook(buf){var wb=XLSX.read(buf,{type:"array",cellDates:true}),name
     b._cot={};var lire=function(titre){var k=col[norm(titre).trim()];if(k==null)return "";var cc=cell(R,k);return cc&&cc.v!=null?String(cc.v).trim():""};
     CRIT.forEach(function(c){var v=lire("Cotation : "+c.label);c.niv.forEach(function(nv){if(nv[1]===v)b._cot[c.id]=nv[0]})});
     OBLIG.forEach(function(o){var v=lire("Obligatoire : "+o.court);if(v==="Oui")b._cot[o.id]="ok";else if(v==="Non")b._cot[o.id]="ko";else if(v==="À définir")b._cot[o.id]="adefinir"});
-    b.cotNote=lire("Remarques cotation");
+    b.cotNote=lire("Remarques cotation");b.allume=lire("Allumé").toLowerCase()==="oui";
     out.push(b)}
   return out}
 /* Ne garde d'une cotation importée que ce qui diffère de la lecture automatique de l'annonce. */
@@ -384,11 +393,12 @@ function planImport(rows){var bySig={},goneSig={},plan={add:[],upd:[],nok:[],ski
       if((cur.avis||"NOUVEAU")==="NOUVEAU"&&b.avis!=="NOUVEAU")p.avis=b.avis;
       ["suivi","dateContact","dateVisite","commentaire"].forEach(function(k){if(b[k]&&!cur[k])p[k]=b[k]});
       if(b.grandeSdb&&!cur.grandeSdb)p.grandeSdb=true;
+      if(b.allume&&!cur.allume)p.allume=true;
       if(!cur.cot||!Object.keys(cur.cot).length){var mm=cotManuelle(cur,b._cot||{});if(Object.keys(mm).length)p.cot=mm}
       if(b.cotNote&&!cur.cotNote)p.cotNote=b.cotNote;
       if(Object.keys(p).length)plan.upd.push([ex,p]);else plan.same++;return}
     if(state.supprimes[id]||(s&&goneSig[s])){plan.skipDel++;return}
-    var rec={ajoute:b.ajoute,ville:b.ville,type:b.type,surface:b.surface,chambres:b.chambres,loyer:b.loyer,baignoire:b.baignoire,exterieur:b.exterieur,cuisine:b.cuisine,meuble:b.meuble,detail:b.detail,url:b.url,source:b.source,avis:b.avis,suivi:b.suivi,dateContact:b.dateContact,dateVisite:b.dateVisite,commentaire:b.commentaire,grandeSdb:b.grandeSdb};rec.cot=cotManuelle(rec,b._cot||{});rec.cotNote=b.cotNote||"";plan.add.push([id,rec])});
+    var rec={ajoute:b.ajoute,ville:b.ville,type:b.type,surface:b.surface,chambres:b.chambres,loyer:b.loyer,baignoire:b.baignoire,exterieur:b.exterieur,cuisine:b.cuisine,meuble:b.meuble,detail:b.detail,url:b.url,source:b.source,avis:b.avis,suivi:b.suivi,dateContact:b.dateContact,dateVisite:b.dateVisite,commentaire:b.commentaire,grandeSdb:b.grandeSdb};rec.cot=cotManuelle(rec,b._cot||{});rec.cotNote=b.cotNote||"";if(b.allume)rec.allume=true;plan.add.push([id,rec])});
   return plan}
 function runImport(plan){var now=Date.now();
   plan.add.forEach(function(x){x[1].maj=now;state.biens[x[0]]=x[1]});
@@ -435,12 +445,12 @@ $("btn-add").addEventListener("click",function(){
 /* ---------- export ---------- */
 $("btn-export").addEventListener("click",function(){if(typeof XLSX==="undefined"){toast("Export indisponible, recharge la page");return}
   var tete=["Ajouté le","Ville","Type","Surface (m²)","Chambres","Loyer (€/mois)","Baignoire","Extérieur","Cuisine","Meublé","Score /10","Mon avis","Mon suivi","Contact le","Visite le","Commentaires","Grande salle de bains","Détail de l'annonce","Source","URL","Points","Hors critères"];
-  OBLIG.forEach(function(o){tete.push("Obligatoire : "+o.court)});CRIT.forEach(function(c){tete.push("Cotation : "+c.label)});tete.push("Remarques cotation");
+  OBLIG.forEach(function(o){tete.push("Obligatoire : "+o.court)});CRIT.forEach(function(c){tete.push("Cotation : "+c.label)});tete.push("Remarques cotation");tete.push("Allumé");
   var rows=[tete];
   ids().map(function(id){return state.biens[id]}).sort(function(x,y){return score(y)-score(x)}).forEach(function(b){var c=cotation(b),sdb=c.rows[0].v==="grande";
     var l=[b.ajoute||"",b.ville||"",b.type||"",b.surface,b.chambres,b.loyer,b.baignoire||"",b.exterieur||"",b.cuisine||"",b.meuble||"",c.score,b.avis||"NOUVEAU",b.suivi||"",b.dateContact||"",b.dateVisite||"",b.commentaire||"",sdb?"Oui":"",b.detail||"",b.source||"",b.url||"",c.pts,c.ko.length?"Oui":""];
-    c.ob.forEach(function(x){l.push(x.etat==="ok"?"Oui":x.etat==="ko"?"Non":"À définir")});c.rows.forEach(function(r){l.push(r.niv?r.niv[1]:"NA")});l.push(b.cotNote||"");rows.push(l)});
-  var ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[11,18,8,10,9,11,13,26,22,8,8,10,15,11,11,40,10,60,14,40,8,10,14,14,14,16,10,10,16,12,12,22,12,14,40].map(function(w){return {wch:w}});
+    c.ob.forEach(function(x){l.push(x.etat==="ok"?"Oui":x.etat==="ko"?"Non":"À définir")});c.rows.forEach(function(r){l.push(r.niv?r.niv[1]:"NA")});l.push(b.cotNote||"");l.push(b.allume?"Oui":"");rows.push(l)});
+  var ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[11,18,8,10,9,11,13,26,22,8,8,10,15,11,11,40,10,60,14,40,8,10,14,14,14,16,10,10,16,12,12,22,12,14,40,8].map(function(w){return {wch:w}});
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Annonces");XLSX.writeFile(wb,"Suivi_logement_"+today()+".xlsx")});
 
 /* ---------- démarrage ---------- */

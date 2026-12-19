@@ -195,6 +195,26 @@ label.f>*{font-size:.95rem;font-weight:500;background:#fff;border:1.5px solid va
 .box.large{max-width:760px}
 @media (max-width:860px){ .cligne{grid-template-columns:minmax(0,1fr) auto} .cligne .echelle{grid-column:1/-1;grid-row:2} }
 
+/* interrupteur à ampoule : réglage manuel, pour repérer les biens vivants (réponse, visite, vaut le coup) */
+.inter{display:flex;align-items:center;gap:9px;border:1.5px solid rgba(29,42,77,.16);background:#fff;border-radius:12px;padding:7px 10px;font-weight:600;font-size:.92rem;width:100%;text-align:left;color:#5d6988}
+.amp{width:30px;height:30px;border-radius:50%;background:#e3e7ef;color:#8791a8;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.piste{margin-left:auto;width:38px;height:22px;border-radius:999px;background:#c9d0de;position:relative;flex:none;display:inline-block}
+.piste::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(29,42,77,.3)}
+.inter:hover{border-color:var(--soleil)}
+.inter[aria-pressed=true]{border-color:var(--soleil);background:#fff8e1;color:#6d4a00}
+.inter[aria-pressed=true] .amp,.lampe{background:#ffd25e;color:#6d4a00;box-shadow:0 0 0 4px rgba(255,210,94,.35),0 0 14px rgba(255,190,40,.8)}
+.inter[aria-pressed=true] .piste{background:var(--soleil)} .inter[aria-pressed=true] .piste::after{left:19px}
+.lampe{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;align-self:center}
+.fiche.allume{box-shadow:0 0 0 2px #ffd25e,0 12px 30px -14px rgba(232,155,0,.65)}
+.coche.lampe-f span{display:inline-flex;align-items:center;gap:8px;padding:5px 9px 5px 6px}
+.coche.lampe-f .amp{width:24px;height:24px} .coche.lampe-f .piste{margin-left:2px;width:32px;height:18px} .coche.lampe-f .piste::after{width:12px;height:12px}
+.coche.lampe-f em{font-style:normal;font-variant-numeric:tabular-nums}
+.coche.lampe-f input:checked+span{background:#fff3d2;border-color:var(--soleil);color:#6d4a00}
+.coche.lampe-f input:checked+span .amp{background:#ffd25e;color:#6d4a00;box-shadow:0 0 0 3px rgba(255,210,94,.35),0 0 10px rgba(255,190,40,.8)}
+.coche.lampe-f input:checked+span .piste{background:var(--soleil)} .coche.lampe-f input:checked+span .piste::after{left:17px}
+@media (max-width:860px){ .cote .inter{flex:1 1 100%} }
+@media (prefers-reduced-motion:no-preference){ .piste::after{transition:left .15s} .amp{transition:background-color .15s,box-shadow .15s} }
+
 @media (max-width:860px){
   .fiche{grid-template-columns:1fr}
   .cote{flex-direction:row;flex-wrap:wrap;align-items:flex-end}
@@ -248,6 +268,7 @@ label.f>*{font-size:.95rem;font-weight:500;background:#fff;border:1.5px solid va
     <div class="onglets" id="tabs" aria-label="Filtrer par avis"></div>
     <div class="filtres">
       <input type="search" id="q" class="champ" placeholder="Chercher une ville, un mot de l'annonce, une note" aria-label="Chercher">
+      <label class="coche lampe-f"><input type="checkbox" id="f-allume"><span><i class="amp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg></i>Allumés seulement <em id="n-allume"></em><i class="piste"></i></span></label>
       <label class="coche"><input type="checkbox" id="f-maison"><span>Maisons</span></label>
       <label class="coche"><input type="checkbox" id="f-70"><span>70 m² et plus</span></label>
       <label class="coche"><input type="checkbox" id="f-ext"><span>Avec extérieur</span></label>
